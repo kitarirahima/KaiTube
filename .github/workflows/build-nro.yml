@@ -32,7 +32,9 @@ jobs:
         env:
           KAITUBE_ALLOW_DEVKIT_R29: "1"
         run: |
-          docker run --rm -v "${{ github.workspace }}:/work" -w /work \
+          docker run --rm \
+            -e KAITUBE_ALLOW_DEVKIT_R29=1 \
+            -v "${{ github.workspace }}:/work" -w /work \
             kaitube-native-sdk:1.1.0 bash scripts/build-app.sh
 
       - name: Upload NRO and SHA256SUMS artifacts
