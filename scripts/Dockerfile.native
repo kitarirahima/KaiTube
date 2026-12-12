@@ -8,7 +8,7 @@ RUN apt-get update && \
 # pkg.devkitpro.org here: Cloudflare intermittently answers GitHub runners with
 # HTTP 403, which prevents local package installation and CI builds.
 RUN dkp-pacman -Q \
-      devkitA64 switch-dev switch-cmake switch-pkg-config dkp-toolchain-vars \
+      devkitA64 switch-cmake switch-pkg-config dkp-toolchain-vars \
       switch-zlib switch-bzip2 switch-mbedtls switch-sdl2 switch-curl \
       switch-mesa switch-freetype switch-dav1d switch-libwebp && \
     /opt/devkitpro/devkitA64/bin/aarch64-none-elf-gcc --version | head -n 1
