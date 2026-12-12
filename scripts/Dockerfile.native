@@ -1,4 +1,4 @@
-FROM docker.io/devkitpro/devkita64:20260219
+FROM docker.io/devkitpro/devkita64:latest
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends cmake g++ curl patch ca-certificates python3 && \
