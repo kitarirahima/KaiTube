@@ -238,5 +238,15 @@
   "라이브러리 저장 실패": "라이브러리 저장 실패",
   "라이브러리 저장 파일 파싱 실패": "라이브러리 저장 파일 파싱 실패",
   "설정 저장 실패": "설정 저장 실패",
-  "설정 파일 파싱 실패": "설정 파일 파싱 실패"
+  "설정 파일 파싱 실패": "설정 파일 파싱 실패",
+  "Network proxy": "네트워크 프록시",
+  "Proxy URL": "프록시 URL",
+  "Examples: http://host:1080 or socks5h://host:1080": "예: http://host:1080 또는 socks5h://host:1080",
+  "Enter a proxy URL before enabling the proxy.": "프록시를 활성화하기 전에 URL을 입력하세요.",
+  "Failed to save network proxy": "네트워크 프록시 저장 실패",
+  "Network proxy enabled": "네트워크 프록시 활성화됨",
+  "Network proxy disabled": "네트워크 프록시 비활성화됨",
+  "Network proxy saved": "네트워크 프록시 저장됨",
+  "Invalid proxy URL: ": "잘못된 프록시 URL: ",
+  "Not configured": "구성되지 않음"
 }

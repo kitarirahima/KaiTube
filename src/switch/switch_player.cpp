@@ -55,6 +55,15 @@ constexpr size_t kInitialStreamBufferBytes = 96 * 1024;
 constexpr size_t kInitialUhdStreamBufferBytes = 192 * 1024;
 constexpr size_t kMinInitialStreamBufferBytes = 64 * 1024;
 
+void apply_network_proxy(CURL* handle) {
+    if (!handle) {
+        return;
+    }
+    const std::string proxy_url = newpipe::network_proxy_url();
+    curl_easy_setopt(handle, CURLOPT_PROXY, proxy_url.c_str());
+    curl_easy_setopt(handle, CURLOPT_NOPROXY, "");
+}
+
 std::string translate_loading_text(const std::string& value) {
     if (value == "RESOLVING YOUTUBE STREAM") {
         return newpipe::tr("player/loading/resolving_youtube_stream");
@@ -1057,6 +1066,7 @@ private:
             log_line("player: ranged download curl init failed");
             return false;
         }
+        apply_network_proxy(ch);
         struct curl_slist* ch_headers = nullptr;
         for (const auto& h : extra_headers) {
             ch_headers = curl_slist_append(ch_headers, h.c_str());
@@ -1232,6 +1242,7 @@ private:
                     stream_cv_.notify_all();
                     return;
                 }
+                apply_network_proxy(curl);
 
                 struct curl_slist* header_list = nullptr;
                 const auto extra_headers = split_header_fields(active_http_header_fields_);
@@ -1378,6 +1389,7 @@ private:
                 audio_cv_.notify_all();
                 return;
             }
+            apply_network_proxy(curl);
 
             struct curl_slist* header_list = nullptr;
             const auto extra_headers = split_header_fields(source_headers);

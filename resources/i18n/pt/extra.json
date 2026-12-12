@@ -238,5 +238,15 @@
   "라이브러리 저장 실패": "Não foi possível guardar biblioteca",
   "라이브러리 저장 파일 파싱 실패": "Ficheiro de biblioteca inválido",
   "설정 저장 실패": "Não foi possível guardar definições",
-  "설정 파일 파싱 실패": "Ficheiro de definições inválido"
+  "설정 파일 파싱 실패": "Ficheiro de definições inválido",
+  "Network proxy": "Proxy de rede",
+  "Proxy URL": "URL do proxy",
+  "Examples: http://host:1080 or socks5h://host:1080": "Exemplos: http://host:1080 ou socks5h://host:1080",
+  "Enter a proxy URL before enabling the proxy.": "Introduza um URL de proxy antes de o ativar.",
+  "Failed to save network proxy": "Não foi possível guardar o proxy",
+  "Network proxy enabled": "Proxy de rede ativado",
+  "Network proxy disabled": "Proxy de rede desativado",
+  "Network proxy saved": "Proxy de rede guardado",
+  "Invalid proxy URL: ": "URL de proxy inválido: ",
+  "Not configured": "Não configurado"
 }

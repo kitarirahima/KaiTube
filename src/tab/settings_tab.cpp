@@ -123,6 +123,20 @@ std::string format_cache_size(uint64_t bytes) {
     return buf;
 }
 
+std::string redacted_proxy_url(const std::string& url) {
+    const auto scheme = url.find("://");
+    if (scheme == std::string::npos) {
+        return url;
+    }
+    const auto authority = scheme + 3;
+    const auto slash = url.find('/', authority);
+    const auto at = url.find('@', authority);
+    if (at == std::string::npos || (slash != std::string::npos && at > slash)) {
+        return url;
+    }
+    return url.substr(0, authority) + "<auth>@" + url.substr(at + 1);
+}
+
 }  // namespace
 
 SettingsTab::SettingsTab() {
@@ -373,6 +387,43 @@ SettingsTab::SettingsTab() {
         return true;
     });
 
+    this->proxyEnabledCell->init(
+        newpipe::ui("Network proxy"),
+        false,
+        [this](bool value) {
+            const newpipe::AppSettings settings =
+                newpipe::SettingsStore::instance().settings();
+            if (value && settings.network_proxy_url.empty()) {
+                this->proxyEnabledCell->setOn(false, false);
+                brls::Application::notify(
+                    newpipe::ui("Enter a proxy URL before enabling the proxy."));
+                this->openNetworkProxyEditor();
+                return;
+            }
+
+            std::string error;
+            if (!newpipe::SettingsStore::instance().update_network_proxy(
+                    value, settings.network_proxy_url, &error)) {
+                brls::Application::notify(
+                    error.empty() ? newpipe::ui("Failed to save network proxy") : error);
+                this->syncFromStore();
+                return;
+            }
+            newpipe::YouTubeCatalogService::invalidate_all_caches();
+            newpipe::YouTubeResolver::invalidate_cache();
+            newpipe::invalidate_ui_caches();
+            brls::Application::notify(
+                value ? newpipe::ui("Network proxy enabled")
+                      : newpipe::ui("Network proxy disabled"));
+            this->syncFromStore();
+        });
+
+    this->proxyUrlCell->setText(newpipe::ui("Proxy URL"));
+    this->proxyUrlCell->registerClickAction([this](brls::View*) {
+        this->openNetworkProxyEditor();
+        return true;
+    });
+
     this->debugLoggingCell->init(newpipe::tr("settings/debug_logging/title"), false, [this](bool value) {
         std::string error;
         if (!newpipe::SettingsStore::instance().update_debug_logging(value, &error)) {
@@ -444,6 +495,12 @@ void SettingsTab::syncLocalizedText() {
     if (this->clearCacheCell) {
         this->clearCacheCell->setText(newpipe::ui("Svuota cache SD"));
     }
+    if (this->proxyEnabledCell) {
+        this->proxyEnabledCell->setText(newpipe::ui("Network proxy"));
+    }
+    if (this->proxyUrlCell) {
+        this->proxyUrlCell->setText(newpipe::ui("Proxy URL"));
+    }
     if (this->debugLoggingCell) {
         this->debugLoggingCell->setText(newpipe::tr("settings/debug_logging/title"));
     }
@@ -493,6 +550,13 @@ void SettingsTab::syncFromStore() {
     this->sponsorblockCell->setOn(settings.sponsorblock_enabled, false);
     this->autoplayCell->setOn(settings.autoplay_enabled, false);
     this->checkUpdatesCell->setOn(settings.check_updates_enabled, false);
+    this->proxyEnabledCell->setOn(settings.network_proxy_enabled, false);
+    if (settings.network_proxy_url.empty()) {
+        this->proxyUrlCell->setDetailText(newpipe::ui("Not configured"));
+    } else {
+        this->proxyUrlCell->setDetailText(
+            redacted_proxy_url(settings.network_proxy_url));
+    }
     this->debugLoggingCell->setOn(settings.debug_logging, false);
 
     if (newpipe::AuthStore::instance().is_tv_oauth()) {
@@ -526,6 +590,37 @@ void SettingsTab::confirmClearCache() {
     });
     dialog->setCancelable(true);
     dialog->open();
+}
+
+void SettingsTab::openNetworkProxyEditor() {
+    brls::Application::getImeManager()->openForText(
+        [this, life = life_](const std::string& value) {
+            if (!life->alive) {
+                return;
+            }
+
+            const bool enable = !value.empty();
+            std::string error;
+            if (!newpipe::SettingsStore::instance().update_network_proxy(
+                    enable, value, &error)) {
+                brls::Application::notify(
+                    error.empty() ? newpipe::ui("Failed to save network proxy")
+                                  : std::string(newpipe::ui("Invalid proxy URL: ")) + error);
+                this->syncFromStore();
+                return;
+            }
+
+            newpipe::YouTubeCatalogService::invalidate_all_caches();
+            newpipe::YouTubeResolver::invalidate_cache();
+            newpipe::invalidate_ui_caches();
+            brls::Application::notify(
+                enable ? newpipe::ui("Network proxy saved")
+                       : newpipe::ui("Network proxy disabled"));
+            this->syncFromStore();
+        },
+        newpipe::ui("Proxy URL"),
+        newpipe::ui("Examples: http://host:1080 or socks5h://host:1080"),
+        512);
 }
 
 void SettingsTab::confirmResetToDefaults() {

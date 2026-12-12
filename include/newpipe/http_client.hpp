@@ -84,4 +84,9 @@ struct ThreadHttpClientGuard {
 // handle, and cleans up global libcurl state before process/socketExit teardown.
 void shutdown_http_client();
 
+// Applies the configured proxy to pooled requests and any standalone libcurl
+// handles. An empty URL disables proxying.
+void set_network_proxy_url(const std::string& proxy_url);
+std::string network_proxy_url();
+
 }  // namespace newpipe

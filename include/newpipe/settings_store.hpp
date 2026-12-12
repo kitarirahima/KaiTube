@@ -24,6 +24,8 @@ struct AppSettings {
     bool sponsorblock_enabled = true;
     bool autoplay_enabled = false;
     bool debug_logging = false;
+    bool network_proxy_enabled = false;
+    std::string network_proxy_url;
     std::string theme_mode = "dark";
     std::string accent_color = "coral";
     int subtitle_size = 1;
@@ -53,6 +55,10 @@ public:
     bool update_sponsorblock_enabled(bool enabled, std::string* error_message = nullptr);
     bool update_autoplay_enabled(bool enabled, std::string* error_message = nullptr);
     bool update_debug_logging(bool enabled, std::string* error_message = nullptr);
+    bool update_network_proxy(
+        bool enabled,
+        const std::string& proxy_url,
+        std::string* error_message = nullptr);
     bool update_theme_mode(const std::string& theme_mode, std::string* error_message = nullptr);
     bool update_accent_color(const std::string& accent_color, std::string* error_message = nullptr);
     bool update_subtitle_size(int subtitle_size, std::string* error_message = nullptr);

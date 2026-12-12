@@ -1,12 +1,17 @@
 #include "newpipe/ui_text.hpp"
 #include "newpipe/settings_store.hpp"
 
+#include <algorithm>
 #include <cerrno>
 #include <cmath>
 #include <cstdio>
+#include <cctype>
 #include <fstream>
 #include <iterator>
+#include <regex>
+#include <utility>
 
+#include "newpipe/http_client.hpp"
 #include "nlohmann/json.hpp"
 #include "newpipe/log.hpp"
 
@@ -176,6 +181,80 @@ int sanitize_subtitle_bg_opacity(int value) {
     return value;
 }
 
+bool normalize_proxy_url(
+    std::string value,
+    std::string* normalized,
+    std::string* error_message) {
+    auto fail = [&](const char* message) {
+        if (error_message) {
+            *error_message = message;
+        }
+        return false;
+    };
+
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        if (normalized) {
+            normalized->clear();
+        }
+        if (error_message) {
+            error_message->clear();
+        }
+        return true;
+    }
+    const auto last = value.find_last_not_of(" \t\r\n");
+    value = value.substr(first, last - first + 1);
+
+    if (value.size() > 512) {
+        return fail("proxy URL is too long");
+    }
+    for (unsigned char ch : value) {
+        if (ch < 0x20 || ch == 0x7f) {
+            return fail("proxy URL contains control characters");
+        }
+    }
+
+    const auto scheme_end = value.find("://");
+    if (scheme_end == std::string::npos) {
+        value = "http://" + value;
+    } else {
+        std::string scheme = value.substr(0, scheme_end);
+        std::transform(scheme.begin(), scheme.end(), scheme.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        value.replace(0, scheme_end, scheme);
+    }
+
+    static const std::regex kProxyPattern(
+        R"(^(https?|socks5h?)://(?:[^/@\s]+@)?(\[[0-9A-Fa-f:.]+\]|[^:/\s]+)(?::([0-9]{1,5}))?/?$)",
+        std::regex::ECMAScript | std::regex::icase);
+    std::smatch match;
+    if (!std::regex_match(value, match, kProxyPattern)) {
+        return fail("use http://host:port or socks5h://host:port");
+    }
+
+    if (match[3].matched) {
+        try {
+            const int port = std::stoi(match[3].str());
+            if (port < 1 || port > 65535) {
+                return fail("proxy port must be between 1 and 65535");
+            }
+        } catch (...) {
+            return fail("invalid proxy port");
+        }
+    }
+
+    if (!value.empty() && value.back() == '/') {
+        value.pop_back();
+    }
+    if (normalized) {
+        *normalized = value;
+    }
+    if (error_message) {
+        error_message->clear();
+    }
+    return true;
+}
+
 json serialize_settings(const AppSettings& settings) {
     return {
         {"language", settings.language},
@@ -188,6 +267,8 @@ json serialize_settings(const AppSettings& settings) {
         {"sponsorblock_enabled", settings.sponsorblock_enabled},
         {"autoplay_enabled", settings.autoplay_enabled},
         {"debug_logging", settings.debug_logging},
+        {"network_proxy_enabled", settings.network_proxy_enabled},
+        {"network_proxy_url", settings.network_proxy_url},
         {"theme_mode", settings.theme_mode},
         {"accent_color", settings.accent_color},
         {"subtitle_size", settings.subtitle_size},
@@ -216,6 +297,12 @@ AppSettings deserialize_settings(const json& root) {
     settings.sponsorblock_enabled = root.value("sponsorblock_enabled", true);
     settings.autoplay_enabled = root.value("autoplay_enabled", false);
     settings.debug_logging = root.value("debug_logging", false);
+    std::string proxy_url = get_string(root, "network_proxy_url");
+    std::string normalized_proxy;
+    const bool proxy_url_valid = normalize_proxy_url(proxy_url, &normalized_proxy, nullptr);
+    settings.network_proxy_enabled =
+        root.value("network_proxy_enabled", false) && proxy_url_valid;
+    settings.network_proxy_url = normalized_proxy;
     settings.theme_mode = sanitize_theme_mode(get_string(root, "theme_mode"));
     settings.accent_color = sanitize_accent_color(get_string(root, "accent_color"));
     settings.subtitle_size = sanitize_subtitle_size(
@@ -263,6 +350,7 @@ bool SettingsStore::load(std::string* error_message) {
         this->settings_ = AppSettings{};
         this->loaded_ = true;
         set_debug_logging(this->settings_.debug_logging);
+        set_network_proxy_url({});
         if (error_message) {
             error_message->clear();
         }
@@ -280,11 +368,13 @@ bool SettingsStore::load(std::string* error_message) {
     this->settings_ = deserialize_settings(root);
     this->loaded_ = true;
     set_debug_logging(this->settings_.debug_logging);
+    set_network_proxy_url(
+        this->settings_.network_proxy_enabled ? this->settings_.network_proxy_url : std::string{});
     if (error_message) {
         error_message->clear();
     }
 
-    logf("settings: loaded language=%s startup=%s kiosk=%s quality=%d speed=%.2f sw=%d hide_shorts=%d sponsorblock=%d autoplay=%d debug=%d",
+    logf("settings: loaded language=%s startup=%s kiosk=%s quality=%d speed=%.2f sw=%d hide_shorts=%d sponsorblock=%d autoplay=%d debug=%d proxy=%d",
          this->settings_.language.c_str(),
          this->settings_.startup_tab.c_str(),
          this->settings_.home_kiosk.c_str(),
@@ -294,7 +384,8 @@ bool SettingsStore::load(std::string* error_message) {
          this->settings_.hide_short_videos ? 1 : 0,
          this->settings_.sponsorblock_enabled ? 1 : 0,
          this->settings_.autoplay_enabled ? 1 : 0,
-         this->settings_.debug_logging ? 1 : 0);
+         this->settings_.debug_logging ? 1 : 0,
+         this->settings_.network_proxy_enabled ? 1 : 0);
     return true;
 }
 
@@ -305,6 +396,7 @@ bool SettingsStore::reload(std::string* error_message) {
         this->settings_ = AppSettings{};
     }
     settings_quality_epoch.fetch_add(1, std::memory_order_release);
+    set_network_proxy_url({});
     if (error_message) {
         error_message->clear();
     }
@@ -456,6 +548,43 @@ bool SettingsStore::update_debug_logging(bool enabled, std::string* error_messag
     return this->persist(error_message);
 }
 
+bool SettingsStore::update_network_proxy(
+    bool enabled,
+    const std::string& proxy_url,
+    std::string* error_message) {
+    if (!this->ensure_loaded(error_message)) {
+        return false;
+    }
+
+    std::string normalized;
+    std::string validation_error;
+    if (!normalize_proxy_url(proxy_url, &normalized, &validation_error)) {
+        if (error_message) {
+            *error_message = validation_error;
+        }
+        return false;
+    }
+    if (enabled && normalized.empty()) {
+        if (error_message) {
+            *error_message = "proxy URL is empty";
+        }
+        return false;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(this->mutex_);
+        this->settings_.network_proxy_enabled = enabled && !normalized.empty();
+        this->settings_.network_proxy_url = std::move(normalized);
+    }
+
+    const bool ok = this->persist(error_message);
+    if (ok) {
+        const AppSettings current = this->settings();
+        set_network_proxy_url(current.network_proxy_enabled ? current.network_proxy_url : std::string{});
+    }
+    return ok;
+}
+
 bool SettingsStore::update_theme_mode(const std::string& theme_mode, std::string* error_message) {
     if (!this->ensure_loaded(error_message)) {
         return false;
@@ -531,6 +660,7 @@ bool SettingsStore::reset(std::string* error_message) {
         this->settings_ = AppSettings{};
     }
     set_debug_logging(false);
+    set_network_proxy_url({});
     settings_quality_epoch.fetch_add(1, std::memory_order_release);
 
     return this->persist(error_message);

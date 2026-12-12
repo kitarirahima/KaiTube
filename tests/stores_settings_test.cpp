@@ -40,6 +40,9 @@ int main() {
         assert(def.sponsorblock_enabled);
         assert(!def.autoplay_enabled);
         assert(!def.debug_logging);
+        assert(!def.network_proxy_enabled);
+        assert(def.network_proxy_url.empty());
+        assert(network_proxy_url().empty());
     }
 
     // 2. preferred_height_for_quality covers all 6 modes including Auto (1080p handheld / 4K docked; host=2160).
@@ -67,6 +70,11 @@ int main() {
     assert(settings.update_sponsorblock_enabled(false, &err));
     assert(settings.update_autoplay_enabled(true, &err));
     assert(settings.update_debug_logging(true, &err));
+    assert(!settings.update_network_proxy(true, "ftp://proxy.invalid:21", &err));
+    assert(settings.update_network_proxy(true, "127.0.0.1:1080", &err));
+    assert(settings.settings().network_proxy_enabled);
+    assert(settings.settings().network_proxy_url == "http://127.0.0.1:1080");
+    assert(network_proxy_url() == "http://127.0.0.1:1080");
     assert(is_debug_logging());
     assert(!fs::exists(default_settings_store_path() + ".tmp"));
     assert(!fs::exists(default_settings_store_path() + ".bak"));
@@ -81,6 +89,8 @@ int main() {
         assert(!loaded.sponsorblock_enabled);
         assert(loaded.autoplay_enabled);
         assert(loaded.debug_logging);
+        assert(loaded.network_proxy_enabled);
+        assert(loaded.network_proxy_url == "http://127.0.0.1:1080");
     }
 
     // 4. Atomic .bak recovery if primary settings file is missing.
@@ -112,6 +122,8 @@ int main() {
         assert(legacy_loaded.sponsorblock_enabled);  // default true
         assert(!legacy_loaded.autoplay_enabled);     // default false
         assert(!legacy_loaded.debug_logging);        // default false
+        assert(!legacy_loaded.network_proxy_enabled);
+        assert(legacy_loaded.network_proxy_url.empty());
     }
 
     // 6. Concurrent access stress test on SettingsStore::settings() + LibraryStore (ensure_loaded race check).

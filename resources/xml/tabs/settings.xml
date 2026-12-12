@@ -41,6 +41,8 @@
             <brls:BooleanCell id="settings/check_updates"/>
             <brls:DetailCell id="settings/app_update"/>
             <brls:DetailCell id="settings/clear_cache"/>
+            <brls:BooleanCell id="settings/proxy_enabled"/>
+            <brls:DetailCell id="settings/proxy_url"/>
             <brls:BooleanCell id="settings/debug_logging"/>
             <brls:DetailCell id="settings/reset"/>
         </brls:Box>

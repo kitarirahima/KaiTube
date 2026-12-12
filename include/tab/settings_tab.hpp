@@ -20,6 +20,7 @@ private:
     void refreshUpdateCellLabel();
     void confirmClearCache();
     void confirmResetToDefaults();
+    void openNetworkProxyEditor();
     void resetToDefaults();
     void openSessionInfo();
 
@@ -40,6 +41,8 @@ private:
     BRLS_BIND(brls::BooleanCell, checkUpdatesCell, "settings/check_updates");
     BRLS_BIND(brls::DetailCell, appUpdateCell, "settings/app_update");
     BRLS_BIND(brls::DetailCell, clearCacheCell, "settings/clear_cache");
+    BRLS_BIND(brls::BooleanCell, proxyEnabledCell, "settings/proxy_enabled");
+    BRLS_BIND(brls::DetailCell, proxyUrlCell, "settings/proxy_url");
     BRLS_BIND(brls::BooleanCell, debugLoggingCell, "settings/debug_logging");
     BRLS_BIND(brls::DetailCell, resetCell, "settings/reset");
 };

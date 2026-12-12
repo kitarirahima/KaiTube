@@ -238,5 +238,15 @@
   "라이브러리 저장 실패": "Unable to save library",
   "라이브러리 저장 파일 파싱 실패": "Invalid library file",
   "설정 저장 실패": "Unable to save settings",
-  "설정 파일 파싱 실패": "Invalid settings file"
+  "설정 파일 파싱 실패": "Invalid settings file",
+  "Network proxy": "Network proxy",
+  "Proxy URL": "Proxy URL",
+  "Examples: http://host:1080 or socks5h://host:1080": "Examples: http://host:1080 or socks5h://host:1080",
+  "Enter a proxy URL before enabling the proxy.": "Enter a proxy URL before enabling the proxy.",
+  "Failed to save network proxy": "Failed to save network proxy",
+  "Network proxy enabled": "Network proxy enabled",
+  "Network proxy disabled": "Network proxy disabled",
+  "Network proxy saved": "Network proxy saved",
+  "Invalid proxy URL: ": "Invalid proxy URL: ",
+  "Not configured": "Not configured"
 }

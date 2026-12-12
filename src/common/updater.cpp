@@ -32,6 +32,15 @@ constexpr const char* kLatestReleaseApiUrl =
     "https://api.github.com/repos/Sank-kab/KaiTube/releases/latest";
 constexpr const char* kUpdaterUserAgent = "KaiTube/1.1.0";
 
+void apply_network_proxy(CURL* handle) {
+    if (!handle) {
+        return;
+    }
+    const std::string proxy_url = newpipe::network_proxy_url();
+    curl_easy_setopt(handle, CURLOPT_PROXY, proxy_url.c_str());
+    curl_easy_setopt(handle, CURLOPT_NOPROXY, "");
+}
+
 std::mutex g_running_path_mutex;
 std::string g_running_nro_path;
 
@@ -259,6 +268,7 @@ bool download_url_to_string(
         }
         return false;
     }
+    apply_network_proxy(curl);
 
     FileDownloadContext cancel_ctx;
     cancel_ctx.cancel_flag = cancel_flag;
@@ -396,6 +406,7 @@ bool download_url_to_file(
         }
         return false;
     }
+    apply_network_proxy(curl);
 
     FileDownloadContext ctx;
     ctx.file = fp;

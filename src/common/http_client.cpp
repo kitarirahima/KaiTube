@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <cstdlib>
+#include <mutex>
 #include <optional>
 #include <regex>
 #include <string>
@@ -19,6 +21,25 @@
 
 namespace newpipe {
 namespace {
+
+std::mutex g_network_proxy_mutex;
+std::string g_network_proxy_url;
+
+void set_process_env(const char* name, const std::string& value) {
+#if defined(_WIN32)
+    if (value.empty()) {
+        _putenv_s(name, "");
+    } else {
+        _putenv_s(name, value.c_str());
+    }
+#else
+    if (value.empty()) {
+        unsetenv(name);
+    } else {
+        setenv(name, value.c_str(), 1);
+    }
+#endif
+}
 
 #if !defined(__SWITCH__) && !defined(KAITUBE_HOST_CURL)
 struct ParsedUrl {
@@ -161,6 +182,9 @@ HttpResponse perform_curl_raw(
         }
 
         curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+        const std::string proxy_url = network_proxy_url();
+        curl_easy_setopt(curl, CURLOPT_PROXY, proxy_url.c_str());
+        curl_easy_setopt(curl, CURLOPT_NOPROXY, "");
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, header_list);
         if (post_body != nullptr) {
             curl_easy_setopt(curl, CURLOPT_POST, 1L);
@@ -308,6 +332,27 @@ std::string find_content_type(const std::vector<HttpHeader>& headers) {
 #endif
 
 }  // namespace
+
+void set_network_proxy_url(const std::string& proxy_url) {
+    bool enabled = false;
+    {
+        std::lock_guard<std::mutex> lock(g_network_proxy_mutex);
+        g_network_proxy_url = proxy_url;
+        enabled = !g_network_proxy_url.empty();
+    }
+
+    // FFmpeg may open network protocols directly. Its proxy support is driven
+    // by these environment variables.
+    set_process_env("http_proxy", proxy_url);
+    set_process_env("https_proxy", proxy_url);
+    set_process_env("all_proxy", proxy_url);
+    logf("http: network proxy %s", enabled ? "enabled" : "disabled");
+}
+
+std::string network_proxy_url() {
+    std::lock_guard<std::mutex> lock(g_network_proxy_mutex);
+    return g_network_proxy_url;
+}
 
 std::optional<std::string> HttpsHttpClient::get(
     const std::string& url,

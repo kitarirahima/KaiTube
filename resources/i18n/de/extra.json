@@ -238,5 +238,15 @@
   "라이브러리 저장 실패": "Mediathek nicht gespeichert",
   "라이브러리 저장 파일 파싱 실패": "Ungültige Mediathekdatei",
   "설정 저장 실패": "Einstellungen nicht gespeichert",
-  "설정 파일 파싱 실패": "Ungültige Einstellungsdatei"
+  "설정 파일 파싱 실패": "Ungültige Einstellungsdatei",
+  "Network proxy": "Netzwerkproxy",
+  "Proxy URL": "Proxy-URL",
+  "Examples: http://host:1080 or socks5h://host:1080": "Beispiele: http://host:1080 oder socks5h://host:1080",
+  "Enter a proxy URL before enabling the proxy.": "Geben Sie vor dem Aktivieren eine Proxy-URL ein.",
+  "Failed to save network proxy": "Netzwerkproxy konnte nicht gespeichert werden",
+  "Network proxy enabled": "Netzwerkproxy aktiviert",
+  "Network proxy disabled": "Netzwerkproxy deaktiviert",
+  "Network proxy saved": "Netzwerkproxy gespeichert",
+  "Invalid proxy URL: ": "Ungültige Proxy-URL: ",
+  "Not configured": "Nicht konfiguriert"
 }

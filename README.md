@@ -12,6 +12,7 @@ Version **1.1.0**, statically linked against `libounce 20261127-1`, `ouncevk 202
 
 - **In-App Update Checker & Safe `.nro` Self-Updater**: automatically checks `Sank-kab/KaiTube` GitHub Releases on startup (configurable in **Settings → Advanced**), displays a clickable update badge, and downloads + verifies SHA-256 + `NRO0`/`ASET` headers before atomically replacing the running `.nro` (with `.bak` rollback on error and instant relaunch via `envSetNextLoad`).
 - **In-App YouTube TV Login (QR / Code) + Account Actions**: sign in directly via **Settings → Account → YouTube account → Sign in with YouTube TV (QR / Code)** (zero hardcoded OAuth secrets — runtime discovery or optional `/switch/kaitube_oauth_client.json`), or import SD cookies (`/switch/kaitube_native_auth.txt`). Supports **Like / Unlike**, **Subscribe / Unsubscribe**, **Add to Watch Later**, and Home **"Not Interested" / "Don't Recommend Channel"** feedback (`R`) under both TV OAuth and Cookie sessions.
+- **Configurable HTTP / SOCKS5 Network Proxy**: enable a proxy in **Settings → Advanced → Network proxy**, then enter `http://host:port`, `https://host:port`, `socks5://host:port`, or `socks5h://host:port`. The setting applies to YouTube API requests, images, OAuth, updater downloads, and native player video/audio transfers. `socks5h` resolves DNS through the proxy.
 - **Modern Dark & Light Themes + 5 Accent Colors**: switch between **Dark** and **Light** modes and 5 accents (**Coral**, **Blue**, **Emerald**, **Amber**, **Violet**) across the entire Borealis UI and native player HUD. Includes SVG sidebar navigation with **`ZL`/`ZR`** quick tab switching, rounded video cards, detail thumbnails, **Search Filters** (`R`: sort, upload date, duration, type) & suggestions (`LB`), incremental **Load More** pagination, and a **Persistent 64 MiB LRU SD Disk Cache** (with one-click **Clear SD cache** in Settings).
 - **High-Speed Switch 2 Native Player**:
   - Automatic hardware decoding for **H.264, VP9, and AV1** (`<switch2/video/decoder.h>`, zero-copy pitch-linear NV12 upload, silent automatic 4-thread FFmpeg + `dav1d` SW fallback).
@@ -40,6 +41,8 @@ Copy `output/KaiTube-1.1.0.nro` to `/switch/` on your SD card. Launch via Title 
 - **Alternative (SD cookies)**: follow the **[step-by-step Firefox SD cookie guide](docs/COOKIES.md)** to export cookies to `/switch/kaitube_native_auth.txt`.
 
 Session tokens and cookies are stored unencrypted on SD (`/switch/kaitube_native_session.json`). Never share session JSON, cookie files, or their backup/temporary files.
+
+The network proxy URL is stored in `/switch/kaitube_native_settings.json`. If the proxy URL contains a username or password, that credential is also stored unencrypted on the SD card; the UI redacts it in the settings list.
 
 ## Navigation & Player controls
 
